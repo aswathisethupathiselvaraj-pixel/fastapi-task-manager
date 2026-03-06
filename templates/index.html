@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Task Manager</title>
+</head>
+<body>
+  <h1>FastAPI Task Manager</h1>
+
+  <!-- Registration -->
+  <h2>Register</h2>
+  <input id="reg_username" placeholder="Username">
+  <input id="reg_email" placeholder="Email">
+  <input id="reg_password" placeholder="Password" type="password">
+  <button onclick="register()">Register</button>
+  <p id="reg_result"></p>
+
+  <!-- Login -->
+  <h2>Login</h2>
+  <input id="login_username" placeholder="Username">
+  <input id="login_password" placeholder="Password" type="password">
+  <button onclick="login()">Login</button>
+  <p id="login_result"></p>
+
+  <!-- Task creation -->
+  <h2>Create Task</h2>
+  <input id="task_title" placeholder="Task Title">
+  <input id="task_desc" placeholder="Task Description">
+  <button onclick="createTask()">Create Task</button>
+
+  <!-- Task List -->
+  <h2>Your Tasks</h2>
+  <ul id="task_list"></ul>
+
+<script>
+let token = "";
+const API_URL = "http://127.0.0.1:8000";
+
+// ---------------------
+// Registration
+// ---------------------
+async function register() {
+  const username = document.getElementById("reg_username").value;
+  const email = document.getElementById("reg_email").value;
+  const password = document.getElementById("reg_password").value;
+
+  const res = await fetch(`${API_URL}/register`, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({username, email, password})
+  });
+
+  const data = await res.json();
+  document.getElementById("reg_result").innerText = JSON.stringify(data);
+}
+
+// ---------------------
+// Login
+// ---------------------
+async function login() {
+  const username = document.getElementById("login_username").value;
+  const password = document.getElementById("login_password").value;
+
+  const res = await fetch(`${API_URL}/login`, {
+    method: "POST",
+    headers: {"Content-Type": "application/x-www-form-urlencoded"},
+    body: new URLSearchParams({username, password})
+  });
+
+  const data = await res.json();
+  token = data.access_token;
+  document.getElementById("login_result").innerText = "Logged in successfully!";
+  fetchTasks();
+}
+
+// ---------------------
+// Create Task
+// ---------------------
+async function createTask() {
+  const title = document.getElementById("task_title").value;
+  const description = document.getElementById("task_desc").value;
+
+  await fetch(`${API_URL}/tasks`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${token}`
+    },
+    body: JSON.stringify({title, description})
+  });
+
+  fetchTasks();
+}
+
+// ---------------------
+// Fetch Tasks
+// ---------------------
+async function fetchTasks() {
+  const res = await fetch(`${API_URL}/tasks`, {
+    headers: { "Authorization": `Bearer ${token}` }
+  });
+
+  const tasks = await res.json();
+  const list = document.getElementById("task_list");
+  list.innerHTML = "";
+  tasks.forEach(task => {
+    const li = document.createElement("li");
+    li.innerHTML = `
+      <b>${task.title}</b>: ${task.description} 
+      [${task.completed ? "✅ Completed" : "❌ Pending"}]
+      <button onclick="completeTask(${task.id})">Complete</button>
+      <button onclick="deleteTask(${task.id})">Delete</button>
+    `;
+    list.appendChild(li);
+  });
+}
+
+// ---------------------
+// Complete Task
+// ---------------------
+async function completeTask(id) {
+  await fetch(`${API_URL}/tasks/${id}`, {
+    method: "PUT",
+    headers: { "Authorization": `Bearer ${token}` }
+  });
+  fetchTasks();
+}
+
+// ---------------------
+// Delete Task
+// ---------------------
+async function deleteTask(id) {
+  await fetch(`${API_URL}/tasks/${id}`, {
+    method: "DELETE",
+    headers: { "Authorization": `Bearer ${token}` }
+  });
+  fetchTasks();
+}
+</script>
+</body>
+</html>
